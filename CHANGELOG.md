@@ -1,3 +1,9 @@
+## 0.9.1 (2026-12-08)
+
+### Fix
+
+- **boot**: reconhece a barra macbar do MacShell nas esperas do boot
+
 ## 0.9.0 (2026-11-19)
 
 ### Feat
