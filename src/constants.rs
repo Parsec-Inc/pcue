@@ -116,7 +116,7 @@ pub const BOOT_WAIT_TIMEOUT: &str = "3m";
 pub const BOOT_SETTLE: &str = "1500ms";
 /// Barras conhecidas, na ordem de preferência.
 #[cfg(target_os = "linux")]
-pub const KNOWN_BARS: &[&str] = &["quickshell:bar", "waybar"];
+pub const KNOWN_BARS: &[&str] = &["quickshell:bar", "macbar", "waybar"];
 /// No Windows, quanto a quantidade de monitores precisa ficar parada no boot.
 #[cfg(windows)]
 pub const MONITOR_SETTLE: Duration = Duration::from_secs(2);
