@@ -119,12 +119,7 @@ fn main() -> Result<()> {
     platform::migrate_legacy();
     let path = config_path()?;
     let command = cli.command.unwrap_or(Command::Tui);
-    if !matches!(
-        command,
-        Command::Daemon { .. } | Command::Run { .. } | Command::Install | Command::Uninstall | Command::Update { .. }
-    ) {
-        daemon::ensure();
-    }
+    let launched = needs_daemon(&command) && daemon::ensure();
     match command {
         Command::Tui => tui::run(path),
         Command::Daemon { restarted, action: None } => daemon::run_daemon(restarted),
@@ -156,7 +151,12 @@ fn main() -> Result<()> {
             std::thread::sleep(Duration::from_millis(delay_ms));
             runner::run_routine(&Config::load(&path)?, &routine, &trigger, selection, &args)
         }
-        Command::Emit { event } => daemon::emit(&event),
+        Command::Emit { event } => {
+            if launched {
+                daemon::wait_until(true)?;
+            }
+            daemon::emit(&event)
+        }
         Command::List => {
             let config = Config::load(&path)?;
             if config.routines.is_empty() {
@@ -215,6 +215,15 @@ fn main() -> Result<()> {
             println!("histórico: {}", history_path()?.display());
             Ok(())
         }
+    }
+}
+
+/// Comandos que sobem o daemon e registram o autostart quando faltam.
+fn needs_daemon(command: &Command) -> bool {
+    match command {
+        Command::Tui | Command::Emit { .. } | Command::List | Command::Record { .. } | Command::Capture { .. } | Command::Paths => true,
+        // run é disparado pelo próprio daemon; os demais cuidam do daemon ou do binário
+        Command::Daemon { .. } | Command::Run { .. } | Command::Install | Command::Uninstall | Command::Update { .. } => false,
     }
 }
 

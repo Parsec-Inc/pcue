@@ -100,12 +100,12 @@ fn wait_previous(restarted: bool) {
     }
 }
 
-/// Registra o autostart e sobe o daemon quando faltam; falha vira aviso.
-pub fn ensure() {
-    let Ok(exe) = std::env::current_exe() else { return };
+/// Registra o autostart e dispara o daemon quando faltam, sem esperar; `true` se disparou.
+pub fn ensure() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
     // build de dev (target/) não registra nem sobe o próprio caminho
     if exe.components().any(|part| part.as_os_str() == "target") {
-        return;
+        return false;
     }
     let opted_out = no_autostart_path().is_ok_and(|path| path.exists());
     if !opted_out && !platform::is_installed() {
@@ -114,10 +114,15 @@ pub fn ensure() {
             Err(err) => eprintln!("pcue: aviso: autostart não registrado: {err:#}"),
         }
     }
-    if !is_running()
-        && let Err(err) = start()
-    {
-        eprintln!("pcue: aviso: daemon não iniciou: {err:#}");
+    if is_running() {
+        return false;
+    }
+    match platform::start_daemon(&exe) {
+        Ok(()) => true,
+        Err(err) => {
+            eprintln!("pcue: aviso: daemon não iniciou: {err:#}");
+            false
+        }
     }
 }
 
@@ -155,7 +160,7 @@ pub fn restart() -> Result<&'static str> {
 }
 
 /// Espera o daemon ficar no estado pedido.
-fn wait_until(running: bool) -> Result<()> {
+pub fn wait_until(running: bool) -> Result<()> {
     let deadline = Instant::now() + DAEMON_HANDOFF;
     while is_running() != running {
         if Instant::now() >= deadline {
