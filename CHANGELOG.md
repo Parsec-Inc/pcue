@@ -1,3 +1,13 @@
+## 0.10.0 (2026-12-10)
+
+### Feat
+
+- **daemon**: sobe o daemon sob demanda e registra o autostart sozinho
+
+### Refactor
+
+- **daemon**: dispara o daemon sem esperar e lista explícita de comandos
+
 ## 0.9.1 (2026-12-08)
 
 ### Fix
