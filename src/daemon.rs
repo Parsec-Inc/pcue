@@ -16,7 +16,7 @@ use crate::runner::{Selection, spawn_run};
 use crate::schedule::{Weekday, next_daily};
 use crate::script::{Arg, parse_duration};
 use crate::platform::{self, Event, daemon_endpoint};
-use crate::utils::{config_path, log, read_json, runtime_dir, write_atomic};
+use crate::utils::{config_path, log, no_autostart_path, read_json, runtime_dir, write_atomic};
 
 /// Processo de fundo: dispara rotinas por evento e horário.
 pub fn run_daemon(restarted: bool) -> Result<()> {
@@ -97,6 +97,27 @@ fn wait_previous(restarted: bool) {
     let deadline = Instant::now() + DAEMON_HANDOFF;
     while restarted && is_running() && Instant::now() < deadline {
         std::thread::sleep(DAEMON_TICK / 4);
+    }
+}
+
+/// Registra o autostart e sobe o daemon quando faltam; falha vira aviso.
+pub fn ensure() {
+    let Ok(exe) = std::env::current_exe() else { return };
+    // build de dev (target/) não registra nem sobe o próprio caminho
+    if exe.components().any(|part| part.as_os_str() == "target") {
+        return;
+    }
+    let opted_out = no_autostart_path().is_ok_and(|path| path.exists());
+    if !opted_out && !platform::is_installed() {
+        match platform::install() {
+            Ok(place) => eprintln!("pcue: daemon registrado no autostart em {place}"),
+            Err(err) => eprintln!("pcue: aviso: autostart não registrado: {err:#}"),
+        }
+    }
+    if !is_running()
+        && let Err(err) = start()
+    {
+        eprintln!("pcue: aviso: daemon não iniciou: {err:#}");
     }
 }
 

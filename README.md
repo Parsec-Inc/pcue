@@ -80,8 +80,12 @@ Cada release em [Releases](https://github.com/Parsec-Inc/pcue/releases) traz:
 
 Os pacotes de Linux já instalam a regra de udev que dá ao usuário da sessão
 acesso ao teclado, mouse e `/dev/uinput` (sem grupo `input` nem logout) e
-carregam o módulo `uinput` no boot. Depois de instalar, rode `pcue install`
-(ou aperte `I` na TUI) para registrar o daemon no autostart.
+carregam o módulo `uinput` no boot. Na primeira vez que você abre o `pcue`
+(TUI ou qualquer comando, menos `run`, `daemon`, `install`, `uninstall` e
+`update`), ele registra o daemon no autostart da sessão e sobe o daemon se ele
+estiver parado. `pcue uninstall` (ou `I` na TUI) desliga isso até um
+`pcue install`. Builds de desenvolvimento (rodando de `target/`) não fazem nada
+disso.
 
 O `pcue update` funciona em qualquer forma de instalação: se o binário estiver
 numa pasta do sistema, ele pede a senha (pkexec no Linux, UAC no Windows).

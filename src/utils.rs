@@ -6,7 +6,7 @@ use std::sync::{Arc, mpsc};
 
 use anyhow::{Context, Result};
 
-use crate::constants::{CONFIG_FILE, HISTORY_FILE, LOG_FILE};
+use crate::constants::{CONFIG_FILE, HISTORY_FILE, NO_AUTOSTART_FILE, LOG_FILE};
 use crate::platform;
 
 /// Roda `work` numa thread; o resultado, se houver, chega pelo canal.
@@ -90,6 +90,23 @@ pub fn config_path() -> Result<PathBuf> {
 /// Arquivo de log das execuções no login.
 pub fn log_path() -> Result<PathBuf> {
     Ok(platform::state_dir()?.join(LOG_FILE))
+}
+
+/// Marca de que o usuário tirou o pcue do autostart.
+pub fn no_autostart_path() -> Result<PathBuf> {
+    Ok(platform::state_dir()?.join(NO_AUTOSTART_FILE))
+}
+
+/// Liga ou desliga o registro automático do autostart.
+pub fn set_autostart_opt_out(opted_out: bool) -> Result<()> {
+    let path = no_autostart_path()?;
+    if opted_out {
+        std::fs::create_dir_all(platform::state_dir()?)?;
+        std::fs::write(&path, "")?;
+    } else if path.exists() {
+        std::fs::remove_file(&path)?;
+    }
+    Ok(())
 }
 
 /// Histórico de execuções das rotinas.
