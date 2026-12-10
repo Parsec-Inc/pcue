@@ -73,6 +73,8 @@ pub const RECORD_SLEEP_ROUNDING_MS: u128 = 100;
 pub const IGNORED_DEVICE_PREFIXES: &[&str] = &["pcue", "ydotoold"];
 
 pub const HISTORY_FILE: &str = "history.jsonl";
+/// Marca deixada pelo `uninstall`: não registrar o autostart sozinho.
+pub const NO_AUTOSTART_FILE: &str = "no-autostart";
 #[cfg(target_os = "linux")]
 pub const DAEMON_SOCKET: &str = "daemon.sock";
 pub const DAEMON_TICK: Duration = Duration::from_secs(1);

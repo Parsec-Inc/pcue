@@ -26,7 +26,7 @@ use clap::{Parser, Subcommand};
 
 use crate::config::Config;
 use crate::runner::Selection;
-use crate::utils::{config_path, history_path, log_path};
+use crate::utils::{config_path, history_path, log_path, set_autostart_opt_out};
 
 /// Rotinas pós-login: abre apps nos workspaces, grava e reproduz ações.
 #[derive(Parser)]
@@ -118,7 +118,9 @@ fn main() -> Result<()> {
     #[cfg(target_os = "linux")]
     platform::migrate_legacy();
     let path = config_path()?;
-    match cli.command.unwrap_or(Command::Tui) {
+    let command = cli.command.unwrap_or(Command::Tui);
+    let launched = needs_daemon(&command) && daemon::ensure();
+    match command {
         Command::Tui => tui::run(path),
         Command::Daemon { restarted, action: None } => daemon::run_daemon(restarted),
         Command::Daemon { action: Some(action), .. } => {
@@ -149,7 +151,12 @@ fn main() -> Result<()> {
             std::thread::sleep(Duration::from_millis(delay_ms));
             runner::run_routine(&Config::load(&path)?, &routine, &trigger, selection, &args)
         }
-        Command::Emit { event } => daemon::emit(&event),
+        Command::Emit { event } => {
+            if launched {
+                daemon::wait_until(true)?;
+            }
+            daemon::emit(&event)
+        }
         Command::List => {
             let config = Config::load(&path)?;
             if config.routines.is_empty() {
@@ -187,12 +194,14 @@ fn main() -> Result<()> {
             }
         }
         Command::Install => {
+            set_autostart_opt_out(false)?;
             let place = platform::install()?;
             println!("daemon registrado em {place}");
-            println!("vale no próximo login; para iniciar agora: pcue daemon");
+            println!("vale no próximo login; para iniciar agora: pcue daemon start");
             Ok(())
         }
         Command::Uninstall => {
+            set_autostart_opt_out(true)?;
             match platform::uninstall()? {
                 Some(place) => println!("daemon removido de {place}"),
                 None => println!("pcue não estava no autostart"),
@@ -206,6 +215,15 @@ fn main() -> Result<()> {
             println!("histórico: {}", history_path()?.display());
             Ok(())
         }
+    }
+}
+
+/// Comandos que sobem o daemon e registram o autostart quando faltam.
+fn needs_daemon(command: &Command) -> bool {
+    match command {
+        Command::Tui | Command::Emit { .. } | Command::List | Command::Record { .. } | Command::Capture { .. } | Command::Paths => true,
+        // run é disparado pelo próprio daemon; os demais cuidam do daemon ou do binário
+        Command::Daemon { .. } | Command::Run { .. } | Command::Install | Command::Uninstall | Command::Update { .. } => false,
     }
 }
 

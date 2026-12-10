@@ -19,7 +19,7 @@ use crate::recorder::{self, RecordEvent};
 use crate::runner::{Selection, spawn_run};
 use crate::schedule::parse_daily_input;
 use crate::script::{Arg, SYNTAX, is_comment, parse_line};
-use crate::utils::{expand_home, in_background, log_path, runtime_dir};
+use crate::utils::{expand_home, in_background, log_path, runtime_dir, set_autostart_opt_out};
 use crate::platform::{self as install, Desktop, Event};
 use crate::update::{self, Release, UpdateEvent};
 use crate::{boot, capture, daemon};
@@ -1532,9 +1532,13 @@ impl App {
 
     fn toggle_install(&mut self) {
         let result = if self.installed {
-            install::uninstall().map(|f| f.map(|p| format!("removido do autostart ({p})")))
+            set_autostart_opt_out(true)
+                .and_then(|()| install::uninstall())
+                .map(|f| f.map(|p| format!("removido do autostart ({p})")))
         } else {
-            install::install().map(|p| Some(format!("daemon registrado em {p}")))
+            set_autostart_opt_out(false)
+                .and_then(|()| install::install())
+                .map(|p| Some(format!("daemon registrado em {p}")))
         };
         match result {
             Ok(message) => {
